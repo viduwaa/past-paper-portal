@@ -71,7 +71,7 @@ export interface SubmissionRecord {
 /** Maximum accepted upload size. */
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 /** Submissions allowed per IP per day. */
-export const DAILY_SUBMISSION_LIMIT = 5;
+export const DAILY_SUBMISSION_LIMIT = 20;
 /** Pending submissions expire after this many days. */
 export const SUBMISSION_TTL_DAYS = 30;
 /** Longest accepted contributor display name. */

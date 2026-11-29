@@ -4,10 +4,11 @@
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![Upstash Redis](https://img.shields.io/badge/Upstash_Redis-00B86B?style=for-the-badge&logo=redis&logoColor=white)
 ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
 
-A responsive, open-source web portal for accessing **Rajarata University Faculty of Technology (FOT)** past examination papers and calculating GPA. Built with Next.js App Router and deployed on Cloudflare Pages using Edge runtime.
+A responsive, open-source web portal for accessing **Rajarata University Faculty of Technology (FOT)** past examination papers and calculating GPA. Built with the Next.js App Router and deployed on Cloudflare Pages. The Edge runtime talks to Postgres through a self-hosted Supabase PostgREST API.
 
 ## ✨ Features
 
@@ -17,7 +18,7 @@ A responsive, open-source web portal for accessing **Rajarata University Faculty
 - **📱 Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices.
 - **🌙 Dark/Light Theme**: Native theme toggling integration for comfortable late-night studying.
 - **🎨 Modern UI/UX**: Built heavily utilizing Shadcn/UI primitives, Radix UI, and Framer Motion animations.
-- **⚡ Edge Optimized**: Deployed on Cloudflare Pages using native Edge runtime with direct SQL queries.
+- **⚡ Edge Optimized**: Deployed on Cloudflare Pages. Every route runs on the Edge runtime and reads Postgres over HTTP.
 
 ---
 
@@ -26,19 +27,34 @@ A responsive, open-source web portal for accessing **Rajarata University Faculty
 - **Framework**: Next.js 15 (React 19), TypeScript
 - **Styling**: Tailwind CSS, Shadcn UI (Radix)
 - **Animations**: Framer Motion
-- **Database**: PostgreSQL (via @vercel/postgres)
-- **Rate Limiting**: Cloudflare WAF rate-limiting rules (edge, no application code)
-- **Cache**: Upstash Redis (paper catalogue + Drive metadata)
-- **Deployment**: Cloudflare Pages
+- **Database**: PostgreSQL, reached at runtime through self-hosted Supabase (PostgREST, `@supabase/supabase-js`)
+- **Direct SQL**: Node scripts in `scripts/` only, via the `postgres` package and `POSTGRES_URL`
+- **Cache**: Upstash Redis (paper catalogue and Drive metadata), plus a short in-isolate memo
+- **File storage**: Google Drive for community uploads awaiting review
+- **Rate limiting**: Cloudflare WAF at the edge, plus a daily upload cap stored in Postgres
+- **Deployment**: Cloudflare Pages via `@cloudflare/next-on-pages`
+
+---
+
+## 🏗️ Architecture
+
+Production is a Cloudflare Pages site built with `pnpm run pages:build` (`@cloudflare/next-on-pages`) and deployed with `pnpm run pages:deploy`. Every route uses the Edge runtime.
+
+The Edge runtime cannot bundle TCP Postgres drivers. `postgres.js` and `@vercel/postgres` pull in Node builtins (`net`, `tls`, `crypto`, `stream`) that Next.js will not ship in an edge bundle. Runtime queries therefore go over HTTP to a self-hosted Supabase PostgREST API. `lib/supabase.ts` holds that client and is what the catalogue, submissions, the contributors wall, and stats call. It uses the service-role key, which bypasses row-level security, so that key stays server-side.
+
+`POSTGRES_URL` is still a direct Postgres connection, but only the Node scripts under `scripts/` use it (schema setup, the contributions migration, paper import). Those scripts are not part of the deployed Worker.
+
+Upstash Redis caches the paper catalogue (`lib/cache.ts`) and Drive access tokens and folder ids (`lib/drive.ts`). Each isolate also keeps the catalogue in memory for 120 seconds, so a burst of browsing does not re-read Redis. Usage tracking stays off unless `NEXT_PUBLIC_STATS_ENABLED` is `true`. Burst rate limiting is a Cloudflare WAF rule, not application code. Community PDFs live in Google Drive; the app authenticates with an OAuth refresh token (`drive.file` scope) and publishes a paper only after a reviewer approves it.
 
 ---
 
 ## 🚀 Getting Started (Local Development)
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/en/) & pnpm (recommended)
-- A [Vercel Postgres](https://vercel.com/docs/storage/vercel-postgres) Database (or any valid Postgres instance)
-- An [Upstash Redis](https://upstash.com/) Database (for the paper catalogue cache)
+- [Node.js](https://nodejs.org/en/) and pnpm
+- A Postgres database with [Supabase](https://supabase.com/docs/guides/self-hosting) (PostgREST) in front of it
+- An [Upstash Redis](https://upstash.com/) database for the paper catalogue cache
+- For paper uploads: a Google Cloud OAuth client and a Drive account (see Maintainer setup below)
 
 ### Installation
 
@@ -53,16 +69,15 @@ A responsive, open-source web portal for accessing **Rajarata University Faculty
    pnpm install
    ```
 
-3. **Set up Environment Variables:**
-   Create a `.env` file in the root directory and add your credentials:
+3. **Set up environment variables:**
+   Copy `.env.example` to `.env`. The app needs these at runtime:
    ```env
-   POSTGRES_URL="postgres://default:xyz@ep-your-db-region.postgres.vercel-storage.com:5432/verceldb"
-   POSTGRES_PRISMA_URL="postgres://default:xyz@ep-your-db-region.postgres.vercel-storage.com:5432/verceldb?pgbouncer=true&connect_timeout=15"
-   POSTGRES_URL_NON_POOLING="postgres://default:xyz@ep-your-db-region.postgres.vercel-storage.com:5432/verceldb"
-   POSTGRES_USER="default"
-   POSTGRES_HOST="ep-your-db.postgres.vercel-storage.com"
-   POSTGRES_PASSWORD="xyz"
-   POSTGRES_DATABASE="verceldb"
+   # PostgREST. Server-side only — the service-role key bypasses RLS.
+   SUPABASE_URL="http://your-supabase-host:8000"
+   SUPABASE_SERVICE_ROLE_KEY="your_service_role_key"
+
+   # Direct connection for scripts/ only. The deployed app does not use it.
+   POSTGRES_URL="postgresql://user:password@host:6543/postgres?sslmode=require"
 
    UPSTASH_REDIS_REST_URL="https://your-upstash-url.upstash.io"
    UPSTASH_REDIS_REST_TOKEN="your_upstash_token"
@@ -70,9 +85,13 @@ A responsive, open-source web portal for accessing **Rajarata University Faculty
    # Usage tracking kill switch (build-time — needs a redeploy to flip).
    NEXT_PUBLIC_STATS_ENABLED="false"
    ```
+   Drive credentials, the cleanup secret, and the IP-hash peppers are documented in `.env.example`. On Cloudflare Pages, set the same values under **Settings → Environment variables** for both Production and Preview. Anything prefixed `NEXT_PUBLIC_` is inlined at build time, so changing it needs a redeploy. Other variables are read at runtime.
 
-4. **Initialize the Database:**
-   Run the SQL commands found in `database-setup.sql` on your connected PostgreSQL instance to create the `past_papers` and `website_feedback` schemas.
+4. **Initialize the database:**
+   Apply `database-setup.sql` to the Postgres instance `POSTGRES_URL` points at. It creates the catalogue, feedback, submission, contributor, and stats tables. On a database created before the contributions feature, also run:
+   ```bash
+   node --env-file=.env scripts/migrate-contributions.mjs
+   ```
 
 5. **Start the Development Server:**
    ```bash
@@ -104,8 +123,8 @@ exhausted the quota:
 - **Rate limiting** — handled at the edge instead. See below.
 
 When the quota is exhausted every Redis command fails, including `PING`.
-The site keeps working — the catalogue falls back to querying Postgres on
-every request — but it is slower until the monthly reset.
+The site keeps working — the catalogue falls back to PostgREST on every
+request — but it is slower until the monthly reset.
 
 ### Edge rate limiting
 
@@ -142,7 +161,7 @@ fill in the subject, study year, semester and exam year it belongs to.
 - You can add your name and/or GitHub username to be credited on the
   [Contributors page](https://past-paper-portal.pages.dev/contributors).
   Both are optional; leave them blank to stay anonymous.
-- Up to 5 submissions a day. Unreviewed submissions expire after 30 days.
+- Up to 20 submissions a day. Unreviewed submissions expire after 30 days.
 
 Contributions are credited on the Contributors wall, which lists both
 paper contributions and code contributions to this repository.
@@ -192,22 +211,24 @@ node --env-file=.env scripts/migrate-contributions.mjs
 
 ```
 past-paper-portal/
-├── app/                          # Next.js App Router directory
-│   ├── api/                      # Next.js Serverless/Edge API Routes
-│   ├── _components/              # Reusable modular React UI components
-│   ├── gpa-calculator/           # Dedicated GPA Calculator pages
-│   └── page.tsx                  # Home Portal view
+├── app/                          # Next.js App Router (Edge runtime)
+│   ├── api/                      # Papers, contribute, review, stats, feedback
+│   ├── _components/              # Shared React UI
+│   ├── contribute/               # Community upload form
+│   ├── contributors/             # Contributors wall
+│   ├── gpa-calculator/           # GPA calculator
+│   ├── admin/                    # Submission review
+│   └── page.tsx                  # Catalogue
 ├── components/
-│   └── ui/                       # Shadcn/UI primitive components
-├── data/                         # Seed and static data resources
-├── lib/                          # Database interfaces and API logic (rate limits)
+│   └── ui/                       # Shadcn/UI primitives
+├── data/                         # Seed and static data
+├── docs/adr/                     # Architecture decisions
+├── lib/                          # Supabase client, catalogue, cache, Drive, submissions
+├── scripts/                      # Node-only SQL migrations and imports (POSTGRES_URL)
 ├── public/                       # Static assets
-├── database-setup.sql            # PostgreSQL core tables setup
-├── next.config.ts                # Next.js configuration
-├── tsconfig.json                 # TypeScript configuration
-├── postcss.config.mjs            # PostCSS configuration
-├── eslint.config.mjs             # ESLint configuration
-└── package.json                  # Project dependencies
+├── database-setup.sql            # Postgres schema
+├── .env.example                  # Every environment variable the app reads
+└── package.json
 ```
 
 ---

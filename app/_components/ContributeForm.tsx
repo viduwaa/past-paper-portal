@@ -422,7 +422,7 @@ export function ContributeForm() {
 
             <p className="text-xs text-muted-foreground">
                 Submissions are reviewed before they appear on the site. You
-                can make up to 5 submissions a day.
+                can make up to 20 submissions a day.
             </p>
         </form>
     );
