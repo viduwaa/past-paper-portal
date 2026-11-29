@@ -3,6 +3,7 @@ import { ShieldCheck } from "lucide-react";
 
 import { AdminQueue } from "@/app/_components/AdminQueue";
 import { GreetingEditor } from "@/app/_components/GreetingEditor";
+import { RequestQueue } from "@/app/_components/RequestQueue";
 
 export const metadata: Metadata = {
     title: "Review Queue | FOT Portal",
@@ -24,14 +25,14 @@ export default function AdminPage() {
                     </h1>
                     <p className="text-sm text-muted-foreground">
                         Review new papers, look back at earlier decisions,
-                        and watch for duplicates of what is already on the
-                        site.
+                        and answer the public request board.
                     </p>
                 </div>
             </div>
 
             <GreetingEditor />
             <AdminQueue />
+            <RequestQueue />
         </div>
     );
 }

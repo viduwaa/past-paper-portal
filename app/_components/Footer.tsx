@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Github, BarChart3, FileText, Users } from "lucide-react";
+import { Github, BarChart3, FileText, MessageSquare, Users } from "lucide-react";
 
 export function Footer() {
     return (
@@ -24,6 +24,13 @@ export function Footer() {
                     </div>
 
                     <nav className="flex max-w-full flex-wrap items-center justify-center gap-1 sm:justify-end sm:gap-2">
+                        <Link
+                            href="/requests"
+                            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            Requests
+                        </Link>
                         <Link
                             href="/contributors"
                             className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"

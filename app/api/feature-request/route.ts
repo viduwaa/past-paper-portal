@@ -1,118 +1,59 @@
 import { NextRequest, NextResponse } from "next/server";
-import { describeError, getSupabase } from "@/lib/supabase";
+import { createPost, listPublicPosts } from "@/lib/request-store";
+import { BoardRequestError } from "@/lib/requests";
 
 export const runtime = "edge";
 
-// Browser fingerprinting function (same as feedback)
-function generateBrowserId(request: NextRequest): string {
-    const userAgent = request.headers.get("user-agent") || "";
-    const acceptLanguage = request.headers.get("accept-language") || "";
-    const acceptEncoding = request.headers.get("accept-encoding") || "";
+// Older clients posted here. Keep the path, but never return the browser
+// id, user agent, or email that the first version of this route exposed.
 
-    const fingerprint = [userAgent, acceptLanguage, acceptEncoding].join("|");
-
-    let hash = 0;
-    for (let i = 0; i < fingerprint.length; i++) {
-        const char = fingerprint.charCodeAt(i);
-        hash = (hash << 5) - hash + char;
-        hash = hash & hash;
+function browserIdFrom(request: NextRequest, supplied: unknown): string {
+    if (typeof supplied === "string" && supplied.trim()) {
+        return supplied.trim().slice(0, 80);
     }
-    return Math.abs(hash).toString(36);
-}
-
-export async function POST(request: NextRequest) {
-    try {
-        const { request: featureRequest, browserId } = await request.json();
-
-        if (!featureRequest || typeof featureRequest !== "string") {
-            return NextResponse.json(
-                { error: "Request text is required" },
-                { status: 400 }
-            );
-        }
-
-        if (featureRequest.length > 500) {
-            return NextResponse.json(
-                { error: "Request text is too long (max 500 characters)" },
-                { status: 400 }
-            );
-        }
-
-        const userAgent = request.headers.get("user-agent");
-        const finalBrowserId = browserId || generateBrowserId(request);
-
-        // Check for recent requests from the same browser (rate limiting)
-        const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-        const { data: recent, error: recentError } = await getSupabase()
-            .from("feature_requests")
-            .select("id")
-            .eq("browser_id", finalBrowserId)
-            .gte("timestamp", since)
-            .limit(1);
-        if (recentError) throw recentError;
-
-        if (recent && recent.length > 0) {
-            return NextResponse.json(
-                {
-                    error: "Rate limit exceeded. Please wait before submitting another request.",
-                },
-                { status: 429 }
-            );
-        }
-
-        // Insert the feature request
-        const { error: insertError } = await getSupabase()
-            .from("feature_requests")
-            .insert({
-                request_text: featureRequest,
-                browser_id: finalBrowserId,
-                user_agent: userAgent,
-            });
-        if (insertError) throw insertError;
-
-        return NextResponse.json(
-            { message: "Feature request submitted successfully" },
-            { status: 201 }
-        );
-    } catch (error) {
-        console.error("Feature request error:", error);
-        return NextResponse.json(
-            { error: "Internal server error", details: describeError(error) },
-            { status: 500 }
-        );
-    }
+    return "legacy";
 }
 
 export async function GET() {
     try {
-        // Get all feature requests (for admin purposes)
-        const { data, error } = await getSupabase()
-            .from("feature_requests")
-            .select("id, request_text, browser_id, user_agent, timestamp")
-            .order("timestamp", { ascending: false })
-            .limit(100);
-        if (error) throw error;
-
-        const requests = (data as {
-            id: number;
-            request_text: string;
-            browser_id: string;
-            user_agent: string | null;
-            timestamp: string;
-        }[]).map((r) => ({
-            id: r.id,
-            requestText: r.request_text,
-            browserId: r.browser_id,
-            userAgent: r.user_agent,
-            timestamp: r.timestamp,
-        }));
-
-        return NextResponse.json({ requests });
+        const posts = await listPublicPosts();
+        return NextResponse.json({ posts });
     } catch (error) {
-        console.error("Get feature requests error:", error);
+        console.error("List requests failed:", error);
         return NextResponse.json(
-            { error: "Internal server error", details: describeError(error) },
-            { status: 500 }
+            { error: "The board could not be loaded." },
+            { status: 500 },
+        );
+    }
+}
+
+export async function POST(request: NextRequest) {
+    try {
+        const body = (await request.json()) as {
+            request?: unknown;
+            browserId?: unknown;
+        };
+        const result = await createPost({
+            body: {
+                kind: "request",
+                message: body.request,
+                email: "",
+            },
+            browserId: browserIdFrom(request, body.browserId),
+            userAgent: request.headers.get("user-agent"),
+        });
+        return NextResponse.json(result, { status: 201 });
+    } catch (error) {
+        if (error instanceof BoardRequestError) {
+            return NextResponse.json(
+                { error: error.message },
+                { status: error.status },
+            );
+        }
+        console.error("Create request failed:", error);
+        return NextResponse.json(
+            { error: "The post could not be saved." },
+            { status: 500 },
         );
     }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import {
     Star,
     Loader2,
@@ -10,8 +11,6 @@ import {
     Github,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 
 interface FeedbackStats {
     averageRating: number;
@@ -26,14 +25,6 @@ export function WebsiteFeedback() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
     const [lastSubmitted, setLastSubmitted] = useState<Date | null>(null);
-
-    // Feature request states
-    const [featureRequest, setFeatureRequest] = useState("");
-    const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
-    const [requestError, setRequestError] = useState("");
-    const [lastRequestSubmitted, setLastRequestSubmitted] =
-        useState<Date | null>(null);
-    const [requestSuccess, setRequestSuccess] = useState(false);
 
     // Generate browser fingerprint
     const generateBrowserId = () => {
@@ -122,58 +113,6 @@ export function WebsiteFeedback() {
             setError("Network error. Please try again.");
         } finally {
             setIsSubmitting(false);
-        }
-    };
-
-    const handleFeatureRequest = async () => {
-        if (!featureRequest.trim()) {
-            setRequestError("Please enter your request");
-            return;
-        }
-
-        // Check rate limiting (1 hour)
-        if (lastRequestSubmitted) {
-            const timeDiff = Date.now() - lastRequestSubmitted.getTime();
-            const oneHour = 60 * 60 * 1000;
-            if (timeDiff < oneHour) {
-                const remainingMinutes = Math.ceil(
-                    (oneHour - timeDiff) / (60 * 1000)
-                );
-                setRequestError(
-                    `Please wait ${remainingMinutes} minutes before submitting another request`
-                );
-                return;
-            }
-        }
-
-        setIsSubmittingRequest(true);
-        setRequestError("");
-
-        try {
-            const browserId = generateBrowserId();
-            const response = await fetch("/api/feature-request", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    request: featureRequest,
-                    browserId,
-                }),
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-                setFeatureRequest("");
-                setLastRequestSubmitted(new Date());
-                setRequestSuccess(true);
-                setTimeout(() => setRequestSuccess(false), 3000);
-            } else {
-                setRequestError(data.error || "Failed to submit request");
-            }
-        } catch {
-            setRequestError("Network error. Please try again.");
-        } finally {
-            setIsSubmittingRequest(false);
         }
     };
 
@@ -302,63 +241,21 @@ export function WebsiteFeedback() {
                         </motion.p>
                     )}
                 </div>
-                {/* Feature Request Section */}
                 <div className="p-4 bg-background rounded-lg border w-full max-w-md mx-auto">
-                    <h4 className="text-md font-semibold mb-3 flex items-center gap-2">
+                    <h4 className="text-md font-semibold mb-2 flex items-center gap-2">
                         <MessageSquare className="h-4 w-4" />
-                        Feature Request / Paper Request
+                        Requests and feedback
                     </h4>
-                    <div className="space-y-3">
-                        <Textarea
-                            placeholder="Request new features, suggest improvements, or request specific past papers..."
-                            value={featureRequest}
-                            onChange={(e) => setFeatureRequest(e.target.value)}
-                            className="min-h-20 resize-none"
-                            maxLength={500}
-                            disabled={isSubmittingRequest}
-                        />
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs text-muted-foreground">
-                                {featureRequest.length}/500
-                            </span>
-                            <Button
-                                onClick={handleFeatureRequest}
-                                disabled={
-                                    isSubmittingRequest || !featureRequest.trim()
-                                }
-                                size="sm"
-                            >
-                                {isSubmittingRequest ? (
-                                    <>
-                                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                        Submitting...
-                                    </>
-                                ) : (
-                                    "Submit Request"
-                                )}
-                            </Button>
-                        </div>
-                        {/* Request Success */}
-                        {requestSuccess && (
-                            <motion.p
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                className="text-sm text-green-600 text-center"
-                            >
-                                ✅ Request submitted successfully!
-                            </motion.p>
-                        )}
-                        {/* Request Error */}
-                        {requestError && (
-                            <motion.p
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                className="text-sm text-red-500 text-center"
-                            >
-                                {requestError}
-                            </motion.p>
-                        )}
-                    </div>
+                    <p className="text-sm text-muted-foreground mb-3">
+                        Ask for a missing paper or a feature, and see which
+                        requests are open, added, or done.
+                    </p>
+                    <Link
+                        href="/requests"
+                        className="inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                        Open the board
+                    </Link>
                 </div>
             </div>
         </div>
