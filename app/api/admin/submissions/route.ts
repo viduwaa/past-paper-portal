@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminIdentity } from "@/lib/admin-auth";
-import { listSubmissions } from "@/lib/submissions";
+import { listSubmissions, withDuplicateWarnings } from "@/lib/submissions";
 
 export const runtime = "edge";
 
@@ -25,9 +25,11 @@ export async function GET(request: NextRequest) {
                 ? statusParam
                 : "pending";
 
-        const submissions = await listSubmissions(status, 100);
+        const queue = await withDuplicateWarnings(
+            await listSubmissions(status, 100),
+        );
 
-        return NextResponse.json({ submissions });
+        return NextResponse.json(queue);
     } catch (error) {
         console.error("Failed to list submissions:", error);
         return NextResponse.json(

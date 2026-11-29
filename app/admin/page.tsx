@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
 
 import { AdminQueue } from "@/app/_components/AdminQueue";
+import { GreetingEditor } from "@/app/_components/GreetingEditor";
 
 export const metadata: Metadata = {
     title: "Review Queue | FOT Portal",
@@ -22,11 +23,14 @@ export default function AdminPage() {
                         Review Queue
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Community-contributed papers awaiting approval.
+                        Review new papers, look back at earlier decisions,
+                        and watch for duplicates of what is already on the
+                        site.
                     </p>
                 </div>
             </div>
 
+            <GreetingEditor />
             <AdminQueue />
         </div>
     );

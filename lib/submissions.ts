@@ -425,6 +425,115 @@ function toSubmissionRecord(r: Record<string, unknown>): SubmissionRecord {
     };
 }
 
+/** A catalogue paper or earlier submission that shares this submission's details. */
+export interface DuplicateMatch {
+    source: "catalogue" | "submission";
+    /** True when the file name matches as well as the subject and exam period. */
+    exact: boolean;
+    fileName: string;
+    viewUrl: string | null;
+    status?: "pending" | "approved" | "rejected";
+    submittedAt?: string;
+}
+
+interface DuplicateCandidate {
+    id?: number;
+    source: "catalogue" | "submission";
+    courseCode: string | null;
+    examYear: string | null;
+    academicYear: string | null;
+    semester: string | null;
+    fileName: string;
+    viewUrl: string | null;
+    status?: "pending" | "approved" | "rejected";
+    submittedAt?: string;
+}
+
+/**
+ * Identity of a paper slot: subject plus the exam it was sat in.
+ * File name is compared separately, because one subject can hold more
+ * than one paper in the same period (a written paper and an oral).
+ */
+function paperSlotKey(record: {
+    courseCode: string | null;
+    examYear: string | null;
+    academicYear: string | null;
+    semester: string | null;
+}): string | null {
+    const code = record.courseCode
+        ? normaliseCourseCode(record.courseCode)
+        : "";
+    const examYear = (record.examYear ?? "").trim();
+    const academicYear = (record.academicYear ?? "").trim();
+    const semester = (record.semester ?? "").trim();
+    if (!code || !examYear || !academicYear || !semester) return null;
+    return [code, examYear, academicYear, semester].join("|").toLowerCase();
+}
+
+function courseCodeLookupValues(codes: string[]): string[] {
+    const values = new Set<string>();
+    for (const code of codes) {
+        const trimmed = code.trim();
+        if (!trimmed) continue;
+        const normalised = normaliseCourseCode(trimmed);
+        values.add(trimmed);
+        values.add(normalised);
+        values.add(normalised.replace(/\s+/g, ""));
+    }
+    return [...values];
+}
+
+/**
+ * Match each submission against published papers and other submissions
+ * that describe the same subject and exam. An approved submission is not
+ * flagged for the catalogue row it itself created.
+ */
+export function collectDuplicateMatches(
+    submission: Pick<
+        SubmissionRecord,
+        | "id"
+        | "status"
+        | "courseCode"
+        | "examYear"
+        | "academicYear"
+        | "semester"
+        | "fileName"
+        | "viewUrl"
+    >,
+    candidates: DuplicateCandidate[],
+): DuplicateMatch[] {
+    const slot = paperSlotKey(submission);
+    if (!slot) return [];
+    const fileName = submission.fileName.trim().toLowerCase();
+    const matches: DuplicateMatch[] = [];
+
+    for (const candidate of candidates) {
+        if (candidate.source === "submission" && candidate.id === submission.id) {
+            continue;
+        }
+        if (paperSlotKey(candidate) !== slot) continue;
+        if (
+            submission.status === "approved" &&
+            candidate.source === "catalogue" &&
+            candidate.viewUrl &&
+            candidate.viewUrl === submission.viewUrl
+        ) {
+            continue;
+        }
+        matches.push({
+            source: candidate.source,
+            exact: candidate.fileName.trim().toLowerCase() === fileName,
+            fileName: candidate.fileName,
+            viewUrl: candidate.viewUrl,
+            status: candidate.status,
+            submittedAt: candidate.submittedAt,
+        });
+    }
+
+    matches.sort((a, b) => Number(b.exact) - Number(a.exact));
+    return matches.slice(0, 6);
+}
+
 /** The review queue. */
 export async function listSubmissions(
     status: "pending" | "approved" | "rejected" = "pending",
@@ -442,6 +551,95 @@ export async function listSubmissions(
     } catch (error) {
         console.error("Failed to list submissions:", error);
         throw new Error("Failed to list submissions");
+    }
+}
+
+/**
+ * Attach catalogue and earlier-submission matches to a review list.
+ * The queue stays usable when the lookup fails: each row then carries
+ * an empty list and `duplicateCheckFailed` is true.
+ */
+export async function withDuplicateWarnings(
+    submissions: SubmissionRecord[],
+): Promise<{
+    submissions: (SubmissionRecord & { duplicates: DuplicateMatch[] })[];
+    duplicateCheckFailed: boolean;
+}> {
+    const unmarked = () =>
+        submissions.map((submission) => ({
+            ...submission,
+            duplicates: [] as DuplicateMatch[],
+        }));
+
+    if (submissions.length === 0) {
+        return { submissions: unmarked(), duplicateCheckFailed: false };
+    }
+
+    const codes = courseCodeLookupValues(
+        submissions
+            .map((submission) => submission.courseCode)
+            .filter((code): code is string => Boolean(code)),
+    );
+    if (codes.length === 0) {
+        return { submissions: unmarked(), duplicateCheckFailed: false };
+    }
+
+    try {
+        const [papersResult, submissionsResult] = await Promise.all([
+            getSupabase()
+                .from("past_papers")
+                .select(
+                    "file_name, view_url, course_code, exam_year, academic_year, semester",
+                )
+                .in("course_code", codes)
+                .limit(500),
+            getSupabase()
+                .from("paper_submissions")
+                .select(
+                    "id, status, file_name, view_url, course_code, exam_year, academic_year, semester, submitted_at",
+                )
+                .in("course_code", codes)
+                .limit(500),
+        ]);
+        if (papersResult.error) throw papersResult.error;
+        if (submissionsResult.error) throw submissionsResult.error;
+
+        const candidates: DuplicateCandidate[] = [
+            ...(papersResult.data ?? []).map((row) => ({
+                source: "catalogue" as const,
+                courseCode: row.course_code as string | null,
+                examYear: row.exam_year as string | null,
+                academicYear: row.academic_year as string | null,
+                semester: row.semester as string | null,
+                fileName: row.file_name as string,
+                viewUrl: row.view_url as string | null,
+            })),
+            ...(submissionsResult.data ?? []).map((row) => ({
+                id: row.id as number,
+                source: "submission" as const,
+                courseCode: row.course_code as string | null,
+                examYear: row.exam_year as string | null,
+                academicYear: row.academic_year as string | null,
+                semester: row.semester as string | null,
+                fileName: row.file_name as string,
+                viewUrl: row.view_url as string | null,
+                status: row.status as DuplicateCandidate["status"],
+                submittedAt: row.submitted_at
+                    ? new Date(row.submitted_at as string).toISOString()
+                    : undefined,
+            })),
+        ];
+
+        return {
+            submissions: submissions.map((submission) => ({
+                ...submission,
+                duplicates: collectDuplicateMatches(submission, candidates),
+            })),
+            duplicateCheckFailed: false,
+        };
+    } catch (error) {
+        console.error("Failed to check submission duplicates:", error);
+        return { submissions: unmarked(), duplicateCheckFailed: true };
     }
 }
 

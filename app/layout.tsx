@@ -211,9 +211,9 @@ export default function RootLayout({
                             }),
                         }}
                     />
-                    <div className="flex min-h-screen flex-col bg-gradient-to-br from-background via-background to-muted/20">
+                    <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip bg-gradient-to-br from-background via-background to-muted/20">
                         <TopNavigation />
-                        <main className="flex-1 mx-auto w-full px-4 py-8 md:w-[90%] sm:w-4/5">
+                        <main className="mx-auto w-full min-w-0 flex-1 px-3 py-6 sm:w-4/5 sm:px-4 sm:py-8 md:w-[90%]">
                             <PageTransition>{children}</PageTransition>
                         </main>
                         <Footer />

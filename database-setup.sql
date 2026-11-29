@@ -135,3 +135,25 @@ CREATE TABLE IF NOT EXISTS pstats_meta (
 
 CREATE INDEX IF NOT EXISTS idx_pstats_daily_day_desc
     ON pstats_daily (day DESC);
+
+-- ============================================================
+-- Site settings (greeting banner, edited from /admin)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS site_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+INSERT INTO site_settings (key, value)
+VALUES (
+    'greeting_message',
+    'Good luck for the next semester. Contribute this year''s papers so future students can use them.'
+)
+ON CONFLICT (key) DO NOTHING;
+
+INSERT INTO site_settings (key, value)
+VALUES ('greeting_enabled', 'true')
+ON CONFLICT (key) DO NOTHING;
+
+NOTIFY pgrst, 'reload schema';

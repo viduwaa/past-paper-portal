@@ -15,9 +15,9 @@ export default function NotesHub() {
     return (
         <div className="min-h-[70vh] flex flex-col justify-between relative">
             {/* Main Coming Soon Banner */}
-            <div className="flex-1 flex items-center justify-center py-12 px-4">
+            <div className="flex flex-1 items-center justify-center py-8 sm:py-12">
                 <motion.div
-                    className="max-w-xl w-full bg-card/60 backdrop-blur-xl border border-primary/10 rounded-2xl p-8 text-center shadow-2xl relative overflow-hidden"
+                    className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-primary/10 bg-card/60 p-5 text-center shadow-2xl backdrop-blur-xl sm:p-8"
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.5 }}
@@ -47,7 +47,7 @@ export default function NotesHub() {
                                 <Sparkles className="h-3 w-3 animate-pulse" />
                                 <span>Under Development</span>
                             </span>
-                            <h2 className="text-3xl font-extrabold bg-gradient-to-r from-foreground via-foreground/90 to-foreground/60 bg-clip-text text-transparent pt-1">
+                            <h2 className="break-words bg-gradient-to-r from-foreground via-foreground/90 to-foreground/60 bg-clip-text pt-1 text-2xl font-extrabold text-transparent sm:text-3xl">
                                 Notes Portal Coming Soon
                             </h2>
                         </div>

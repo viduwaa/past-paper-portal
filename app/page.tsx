@@ -17,7 +17,7 @@ export default function Home() {
     const [isRateLimited, setIsRateLimited] = useState(false);
     const [isLoadingPapers, setIsLoadingPapers] = useState(false);
     const [isTimeTableOpen, setIsTimeTableOpen] = useState(false);
-    const showTimeTableBanner = true; // Set to true to show exam timetable banner during exam seasons
+    const showTimeTableBanner = false; // Set to true during exam season to show the timetable banner
 
     const [filters, setFilters] = useState({
         department: "ITT",
@@ -124,7 +124,7 @@ export default function Home() {
                 transition={{ duration: 0.6, ease: "easeOut" }}
             >
                 <motion.h2
-                    className="text-4xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent"
+                    className="text-2xl font-bold leading-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent sm:text-4xl"
                     initial={{ scale: 0.9 }}
                     animate={{ scale: 1 }}
                     transition={{ duration: 0.5, delay: 0.2 }}

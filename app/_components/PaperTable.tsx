@@ -142,7 +142,7 @@ export function PaperTable({ papers, onPaperClick, isLoading }: PaperTableProps)
                                         </TableCell>
                                         <TableCell className="font-medium">
                                             <div className="flex flex-col gap-1">
-                                                <span>{paper.file_name}</span>
+                                                <span className="break-words">{paper.file_name}</span>
                                                 {paper.source ===
                                                     "contributed" && (
                                                     <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
@@ -230,7 +230,7 @@ export function PaperTable({ papers, onPaperClick, isLoading }: PaperTableProps)
                                     <div className="space-y-3">
                                         {/* Title and View Button */}
                                         <div className="flex flex-col space-y-2">
-                                            <h3 className="font-semibold text-lg leading-tight">
+                                            <h3 className="break-words font-semibold text-base leading-tight sm:text-lg">
                                                 {paper.file_name}
                                             </h3>
                                             {paper.source ===

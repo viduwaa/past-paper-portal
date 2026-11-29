@@ -28,11 +28,11 @@ export default function ContributePage() {
         <div className="mx-auto w-full max-w-3xl">
             <div className="mb-8 space-y-3">
                 <div className="flex items-center gap-3">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <HeartHandshake className="h-5 w-5" />
                     </span>
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
+                    <div className="min-w-0">
+                        <h1 className="break-words text-xl font-bold tracking-tight sm:text-2xl">
                             Contribute a Past Paper
                         </h1>
                         <p className="text-sm text-muted-foreground">

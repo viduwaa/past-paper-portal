@@ -310,7 +310,7 @@ export default function GPACalculator() {
                         initial={{ opacity: 0, y: -50 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -50 }}
-                        className="lg:hidden sticky top-[53px] sm:top-[61px] z-40 bg-background/95 backdrop-blur-md border-b px-4 py-2 sm:py-3 shadow-md flex items-center justify-between transition-all duration-300 -mx-4"
+                        className="sticky top-24 z-40 -mx-3 flex items-center justify-between border-b bg-background/95 px-3 py-2 shadow-md backdrop-blur-md transition-all duration-300 sm:-mx-4 sm:top-16 sm:px-4 sm:py-3 lg:hidden"
                     >
                         <div className="flex items-center gap-2 min-w-0">
                             <TrendingUp className="h-4 w-4 text-primary shrink-0 animate-pulse" />

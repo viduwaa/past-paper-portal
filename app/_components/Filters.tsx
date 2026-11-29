@@ -221,7 +221,7 @@ export function Filters({ onFilterChange }: FiltersProps) {
 
     return (
         <motion.div
-            className="flex flex-col gap-6 mb-8 p-6 bg-card rounded-lg border shadow-sm"
+            className="mb-8 flex flex-col gap-4 rounded-lg border bg-card p-4 shadow-sm sm:gap-6 sm:p-6"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: "easeOut" }}
@@ -233,20 +233,20 @@ export function Filters({ onFilterChange }: FiltersProps) {
                 <div className="relative group">
                     <Input
                         type="text"
-                        placeholder="Search by title or subject code (e.g. ICT 1209)"
+                        placeholder="Title or subject code, such as ICT 1209"
                         value={search}
                         onChange={(e) => handleSearchChange(e.target.value)}
                         className="bg-background border-2 hover:border-primary/50 transition-colors"
                     />
-                    <div className="absolute top-full left-0 mt-2 hidden group-hover:block w-max bg-popover text-popover-foreground text-xs rounded-md shadow-md border py-1.5 px-3 z-10">
+                    <div className="absolute top-full left-0 z-10 mt-2 hidden max-w-full whitespace-normal rounded-md border bg-popover px-3 py-1.5 text-xs text-popover-foreground shadow-md sm:right-auto sm:w-max sm:group-hover:block">
                         💡 Tip: If results are not shown, try using the exact
                         course code here (e.g. ICT 1209).
                     </div>
                 </div>
             </div>
 
-            <div className="flex gap-4 flex-wrap w-full md:flex-nowrap">
-                <div className="flex-1 min-w-[200px]">
+            <div className="grid w-full grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
+                <div className="min-w-0">
                     <label className="text-sm font-semibold mb-3 block text-foreground">
                         Study Year
                     </label>
@@ -286,7 +286,7 @@ export function Filters({ onFilterChange }: FiltersProps) {
                     </Select>
                 </div>
 
-                <div className="flex-1 min-w-[200px]">
+                <div className="min-w-0">
                     <label className="text-sm font-semibold mb-3 block text-foreground">
                         Semester
                     </label>
@@ -296,13 +296,13 @@ export function Filters({ onFilterChange }: FiltersProps) {
                                 variant="outline"
                                 role="combobox"
                                 aria-expanded={semesterOpen}
-                                className="w-full justify-between bg-background border-2 hover:border-primary/50 transition-colors"
+                                className="w-full min-w-0 justify-between overflow-hidden bg-background border-2 hover:border-primary/50 transition-colors"
                             >
-                                {selectedSemesters.length > 0
-                                    ? selectedSemesters
-                                          .map((sem) => `${sem}`)
-                                          .join(", ")
-                                    : "Select semesters"}
+                                <span className="truncate">
+                                    {selectedSemesters.length > 0
+                                        ? selectedSemesters.join(", ")
+                                        : "Select semesters"}
+                                </span>
                                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                         </PopoverTrigger>
@@ -337,7 +337,7 @@ export function Filters({ onFilterChange }: FiltersProps) {
                     </Popover>
                 </div>
 
-                <div className="flex-1 min-w-[200px]">
+                <div className="min-w-0">
                     <label className="text-sm font-semibold mb-3 block text-foreground">
                         Past Paper Year
                     </label>
@@ -350,11 +350,13 @@ export function Filters({ onFilterChange }: FiltersProps) {
                                 variant="outline"
                                 role="combobox"
                                 aria-expanded={pastPaperYearOpen}
-                                className="w-full justify-between bg-background border-2 hover:border-primary/50 transition-colors"
+                                className="w-full min-w-0 justify-between overflow-hidden bg-background border-2 hover:border-primary/50 transition-colors"
                             >
-                                {selectedPastPaperYears.length > 0
-                                    ? selectedPastPaperYears.join(", ")
-                                    : "Select past paper years"}
+                                <span className="truncate">
+                                    {selectedPastPaperYears.length > 0
+                                        ? selectedPastPaperYears.join(", ")
+                                        : "Select past paper years"}
+                                </span>
                                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                         </PopoverTrigger>
@@ -389,7 +391,7 @@ export function Filters({ onFilterChange }: FiltersProps) {
                     </Popover>
                 </div>
 
-                <div className="flex-1 min-w-[200px]">
+                <div className="min-w-0">
                     <label className="text-sm font-semibold mb-3 block text-foreground">
                         Department
                     </label>
