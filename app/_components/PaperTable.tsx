@@ -9,6 +9,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { Fragment } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, HeartHandshake } from "lucide-react";
 import { STATS_ENABLED } from "@/lib/flags";
@@ -31,9 +32,18 @@ interface PaperTableProps {
     papers: Paper[];
     onPaperClick?: (paperId: string) => void;
     isLoading?: boolean;
+    /** Browse results are grouped under each subject. Search stays a flat list. */
+    grouped?: boolean;
 }
 
-export function PaperTable({ papers, onPaperClick, isLoading }: PaperTableProps) {
+function subjectHeading(paper: Paper): string {
+    const code = paper.course_code?.trim();
+    const name = paper.course_name?.trim();
+    if (code && name) return `${code} · ${name}`;
+    return code || name || "Other";
+}
+
+export function PaperTable({ papers, onPaperClick, isLoading, grouped = false }: PaperTableProps) {
     const handleViewClick = (paper: Paper) => {
         onPaperClick?.(paper.id.toString());
         // Fire-and-forget usage telemetry — must never block or fail the paper open.
@@ -125,8 +135,21 @@ export function PaperTable({ papers, onPaperClick, isLoading }: PaperTableProps)
                                 </motion.tr>
                             ) : (
                                 papers.map((paper, index) => (
+                                    <Fragment key={paper.id}>
+                                    {grouped &&
+                                        (index === 0 ||
+                                            (papers[index - 1].course_code ?? "").trim() !==
+                                                (paper.course_code ?? "").trim()) && (
+                                            <TableRow className="bg-muted/60 hover:bg-muted/60">
+                                                <TableCell
+                                                    colSpan={7}
+                                                    className="py-2 text-sm font-semibold"
+                                                >
+                                                    {subjectHeading(paper)}
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
                                     <motion.tr
-                                        key={paper.id}
                                         initial={{ opacity: 0, x: -20 }}
                                         animate={{ opacity: 1, x: 0 }}
                                         exit={{ opacity: 0, x: 20 }}
@@ -175,6 +198,7 @@ export function PaperTable({ papers, onPaperClick, isLoading }: PaperTableProps)
                                             </Button>
                                         </TableCell>
                                     </motion.tr>
+                                    </Fragment>
                                 ))
                             )}
                         </AnimatePresence>
@@ -215,8 +239,16 @@ export function PaperTable({ papers, onPaperClick, isLoading }: PaperTableProps)
                     ) : (
                         <div className="divide-y divide-border">
                             {papers.map((paper, index) => (
+                                <Fragment key={paper.id}>
+                                {grouped &&
+                                    (index === 0 ||
+                                        (papers[index - 1].course_code ?? "").trim() !==
+                                            (paper.course_code ?? "").trim()) && (
+                                        <div className="bg-muted/60 px-4 py-2 text-sm font-semibold">
+                                            {subjectHeading(paper)}
+                                        </div>
+                                    )}
                                 <motion.div
-                                    key={paper.id}
                                     initial={{ opacity: 0, y: 20 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -20 }}
@@ -300,6 +332,7 @@ export function PaperTable({ papers, onPaperClick, isLoading }: PaperTableProps)
                                         </div>
                                     </div>
                                 </motion.div>
+                                </Fragment>
                             ))}
                         </div>
                     )}

@@ -38,16 +38,17 @@ export default function Home() {
                 // Build query params ensuring we match the URL structure from our new route
                 const params = new URLSearchParams();
 
-                if (filters.search) {
-                    params.append("searchQuery", filters.search);
+                if (filters.search.trim()) {
+                    // Name and code search covers the whole catalogue.
+                    params.append("searchQuery", filters.search.trim());
                 } else {
                     if (filters.department)
                         params.append("department", filters.department);
                     if (filters.studyYear)
                         params.append("year", filters.studyYear);
-                    // Handle array values properly depending on how we set up the UI filters
-                    // If semesters array has values, we use the first for now or adapt the API to handle multiple
-                    if (filters.semesters.length > 0)
+                    // One semester can be applied here. Several semesters are
+                    // filtered below, so both boxes stay in the result.
+                    if (filters.semesters.length === 1)
                         params.append("semester", filters.semesters[0]);
                 }
 
@@ -79,9 +80,10 @@ export default function Home() {
         return () => clearTimeout(timeoutId);
     }, [filters]);
 
-    // Apply local client-side filtering if API doesn't handle multiple checkbox values natively yet
+    // Exam year and a multi-semester choice are applied here. The API
+    // already narrowed department, study year, and a single semester.
     const filteredPapers = useMemo(() => {
-        if (filters.search) return papers; // Search already handled securely by backend
+        if (filters.search.trim()) return papers;
 
         return papers.filter((paper) => {
             if (
@@ -100,12 +102,39 @@ export default function Home() {
         });
     }, [papers, filters]);
 
+    const browsing = !filters.search.trim();
+    const displayedPapers = useMemo(() => {
+        if (!browsing) return filteredPapers.slice(0, visibleCount);
+
+        const groups = new Map<string, PastPaper[]>();
+        for (const paper of filteredPapers) {
+            const key = paper.course_code?.trim() || "Other";
+            const list = groups.get(key);
+            if (list) list.push(paper);
+            else groups.set(key, [paper]);
+        }
+        const ordered = [...groups.entries()].sort(([a], [b]) =>
+            a.localeCompare(b),
+        );
+
+        const visible: PastPaper[] = [];
+        for (const [, items] of ordered) {
+            if (visible.length >= visibleCount && visible.length > 0) break;
+            items.sort(
+                (a, b) =>
+                    b.exam_year.localeCompare(a.exam_year) ||
+                    a.file_name.localeCompare(b.file_name),
+            );
+            visible.push(...items);
+        }
+        return visible;
+    }, [browsing, filteredPapers, visibleCount]);
+
     useEffect(() => {
         setVisibleCount(15);
     }, [filters]);
 
-    const displayedPapers = filteredPapers.slice(0, visibleCount);
-    const hasMorePapers = filteredPapers.length > visibleCount;
+    const hasMorePapers = displayedPapers.length < filteredPapers.length;
 
     const handleLoadMore = () => {
         setVisibleCount((prev) => prev + ITEMS_PER_LOAD);
@@ -205,8 +234,15 @@ export default function Home() {
             >
                 Showing {displayedPapers.length} of {filteredPapers.length}{" "}
                 papers
+                {browsing && filteredPapers.length > 0
+                    ? ", grouped by subject"
+                    : ""}
             </motion.div>
-            <PaperTable papers={displayedPapers} isLoading={isLoadingPapers} />
+            <PaperTable
+                papers={displayedPapers}
+                isLoading={isLoadingPapers}
+                grouped={browsing}
+            />
             {hasMorePapers && (
                 <motion.div
                     className="flex justify-center mt-8"

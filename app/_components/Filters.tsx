@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, Search } from "lucide-react";
 import { motion } from "framer-motion";
 
 import { Button } from "@/components/ui/button";
@@ -104,6 +104,7 @@ export function Filters({ onFilterChange }: FiltersProps) {
     const [search, setSearch] = React.useState(DEFAULT_FILTERS.search);
     const [pastPaperYearOpen, setPastPaperYearOpen] = React.useState(false);
     const [semesterOpen, setSemesterOpen] = React.useState(false);
+    const [advancedOpen, setAdvancedOpen] = React.useState(false);
 
     // Load from localStorage on mount
     React.useEffect(() => {
@@ -170,14 +171,19 @@ export function Filters({ onFilterChange }: FiltersProps) {
         }
     }, [studyYear, department, mounted]);
 
+    const useAdvanced = () => {
+        // A typed search looks through the whole catalogue. Choosing an
+        // advanced filter switches back to that grouped browse.
+        setSearch("");
+    };
+
     const togglePastPaperYear = (year: string) => {
         setSelectedPastPaperYears((prev) =>
             prev.includes(year)
                 ? prev.filter((y) => y !== year)
                 : [...prev, year],
         );
-        // Reset search when using filters
-        setSearch("");
+        useAdvanced();
     };
 
     const toggleSemester = (semester: string) => {
@@ -186,38 +192,33 @@ export function Filters({ onFilterChange }: FiltersProps) {
                 ? prev.filter((s) => s !== semester)
                 : [...prev, semester],
         );
-        // Reset search when using filters
-        setSearch("");
+        useAdvanced();
     };
 
     const handleSearchChange = (value: string) => {
         setSearch(value);
-        // Clear filters when searching
-        if (value.trim()) {
-            setDepartment("");
-            setStudyYear("");
-            setSelectedPastPaperYears([]);
-            setSelectedSemesters([]);
-        } else {
-            // Restore defaults when search is cleared
-            setDepartment(DEFAULT_FILTERS.department);
-            setStudyYear(DEFAULT_FILTERS.studyYear);
-            setSelectedPastPaperYears(DEFAULT_FILTERS.pastPaperYears);
-            setSelectedSemesters(DEFAULT_FILTERS.semesters);
-        }
     };
 
     const handleDepartmentChange = (value: string) => {
         setDepartment(value);
-        // Reset search when using filters
-        setSearch("");
+        useAdvanced();
     };
 
     const handleStudyYearChange = (value: string) => {
         setStudyYear(value);
-        // Reset search when using filters
-        setSearch("");
+        useAdvanced();
     };
+
+    const advancedSummary = [
+        studyYear || "Any study year",
+        selectedSemesters.length > 0
+            ? selectedSemesters.join(", ")
+            : "Any semester",
+        selectedPastPaperYears.length > 0
+            ? selectedPastPaperYears.join(", ")
+            : "Any exam year",
+        department || "Any department",
+    ].join(" · ");
 
     return (
         <motion.div
@@ -227,24 +228,58 @@ export function Filters({ onFilterChange }: FiltersProps) {
             transition={{ duration: 0.4, ease: "easeOut" }}
         >
             <div className="w-full">
-                <label className="text-sm font-semibold mb-3 flex items-center gap-2 text-foreground">
-                    Search Papers
+                <label
+                    htmlFor="paper-search"
+                    className="mb-2 block text-sm font-semibold text-foreground"
+                >
+                    Search by subject name or code
                 </label>
-                <div className="relative group">
+                <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
+                        id="paper-search"
                         type="text"
-                        placeholder="Title or subject code, such as ICT 1209"
+                        placeholder="Database Systems, or ICT 1209"
                         value={search}
                         onChange={(e) => handleSearchChange(e.target.value)}
-                        className="bg-background border-2 hover:border-primary/50 transition-colors"
+                        className="bg-background border-2 pl-9 hover:border-primary/50 transition-colors"
                     />
-                    <div className="absolute top-full left-0 z-10 mt-2 hidden max-w-full whitespace-normal rounded-md border bg-popover px-3 py-1.5 text-xs text-popover-foreground shadow-md sm:right-auto sm:w-max sm:group-hover:block">
-                        💡 Tip: If results are not shown, try using the exact
-                        course code here (e.g. ICT 1209).
-                    </div>
                 </div>
+                {search.trim() && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                        Searching every paper by name and code. Advanced
+                        filters apply again when this box is empty.
+                    </p>
+                )}
             </div>
 
+            <div>
+                <button
+                    type="button"
+                    onClick={() => setAdvancedOpen((open) => !open)}
+                    aria-expanded={advancedOpen}
+                    className="flex w-full items-center justify-between gap-3 rounded-md px-1 py-1 text-left"
+                >
+                    <span>
+                        <span className="block text-sm font-semibold">
+                            Advanced filters
+                        </span>
+                        {!advancedOpen && (
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                                {advancedSummary}
+                            </span>
+                        )}
+                    </span>
+                    <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${
+                            advancedOpen ? "rotate-180" : ""
+                        }`}
+                    />
+                </button>
+            </div>
+
+            {advancedOpen && (
+            <>
             <div className="grid w-full grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
                 <div className="min-w-0">
                     <label className="text-sm font-semibold mb-3 block text-foreground">
@@ -416,13 +451,12 @@ export function Filters({ onFilterChange }: FiltersProps) {
                     </Select>
                 </div>
             </div>
-
-            {/* Info text about saved preferences */}
-            <div className="w-full text-center">
-                <p className="text-xs text-muted-foreground">
-                    💾 Your filter preferences are automatically saved
-                </p>
-            </div>
+            <p className="text-xs text-muted-foreground">
+                These choices are saved on this browser. Results are grouped
+                by subject.
+            </p>
+            </>
+            )}
         </motion.div>
     );
 }

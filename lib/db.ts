@@ -131,11 +131,20 @@ export class Database {
                 if (!courseCodeValue.includes(courseCode.toLowerCase())) return false;
             }
             if (searchQuery) {
-                const q = searchQuery.toLowerCase();
+                const q = searchQuery.toLowerCase().trim();
+                // "ICT1209" and "ICT-1209" should hit a code stored as "ICT 1209".
+                const compact = (value: string) => value.replace(/[^a-z0-9]/g, "");
+                const qCompact = compact(q);
+                const codeCompact = compact(courseCodeValue);
+                const codeMatches =
+                    courseCodeValue.includes(q) ||
+                    (qCompact.length > 0 &&
+                        codeCompact.includes(qCompact) &&
+                        (/\d/.test(qCompact) || qCompact.length >= 4));
                 if (
                     !courseNameValue.includes(q) &&
                     !fileNameValue.includes(q) &&
-                    !courseCodeValue.includes(q)
+                    !codeMatches
                 )
                     return false;
             }
