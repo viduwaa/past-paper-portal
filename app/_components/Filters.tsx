@@ -171,7 +171,7 @@ export function Filters({ onFilterChange }: FiltersProps) {
         }
     }, [studyYear, department, mounted]);
 
-    const useAdvanced = () => {
+    const clearSearch = () => {
         // A typed search looks through the whole catalogue. Choosing an
         // advanced filter switches back to that grouped browse.
         setSearch("");
@@ -183,7 +183,7 @@ export function Filters({ onFilterChange }: FiltersProps) {
                 ? prev.filter((y) => y !== year)
                 : [...prev, year],
         );
-        useAdvanced();
+        clearSearch();
     };
 
     const toggleSemester = (semester: string) => {
@@ -192,7 +192,7 @@ export function Filters({ onFilterChange }: FiltersProps) {
                 ? prev.filter((s) => s !== semester)
                 : [...prev, semester],
         );
-        useAdvanced();
+        clearSearch();
     };
 
     const handleSearchChange = (value: string) => {
@@ -201,12 +201,12 @@ export function Filters({ onFilterChange }: FiltersProps) {
 
     const handleDepartmentChange = (value: string) => {
         setDepartment(value);
-        useAdvanced();
+        clearSearch();
     };
 
     const handleStudyYearChange = (value: string) => {
         setStudyYear(value);
-        useAdvanced();
+        clearSearch();
     };
 
     const advancedSummary = [
