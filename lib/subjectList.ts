@@ -2,7 +2,7 @@ export interface Subject {
     code: string;
     name: string;
     credits: number;
-    type: "C" | "O" | "Non GPA";
+    type: "C" | "O" | "Non GPA" | "Training";
 }
 
 export interface Program {
@@ -98,7 +98,7 @@ const programs: Programs = {
             ],
             Y4S2: [
                 { code: "ICT 4808", name: "Research Project", credits: 8, type: "C" },
-                { code: "ICT 4609", name: "Industrial Training", credits: 6, type: "Non GPA" },
+                { code: "ICT 4609", name: "Industrial Training", credits: 6, type: "Training" },
             ],
         },
     },
@@ -136,7 +136,7 @@ const programs: Programs = {
                 { code: "CMT 2306", name: "Mathematics for Technology II", credits: 3, type: "O" },
                 { code: "CMT 2202", name: "Communication Skills III", credits: 2, type: "Non GPA" },
                 { code: "CML 2201", name: "Social Sciences and Humanities", credits: 2, type: "O" },
-                { code: "CML 2202", name: "Engineering Economics", credits: 2, type: "C" },
+                { code: "CML 2202", name: "Engineering Economics", credits: 2, type: "O" },
                 { code: "CML 2206", name: "Indigenous Technology", credits: 2, type: "O" },
             ],
             Y2S2: [
@@ -145,10 +145,10 @@ const programs: Programs = {
                 { code: "BPT 2108", name: "Quality Assurance and Safety of Bioprocessed Products", credits: 1, type: "C" },
                 { code: "BPT 2209", name: "Molecular Biotechnology", credits: 2, type: "C" },
                 { code: "FDT 2305", name: "Analytical Chemistry", credits: 3, type: "C" },
-                { code: "CMT 2203", name: "Computational Mathematics", credits: 2, type: "C" },
+                { code: "CMT 2203", name: "Computational Mathematics", credits: 2, type: "O" },
                 { code: "CML 2204", name: "Foreign Language", credits: 2, type: "O" },
-                { code: "CML 2205", name: "Ethics in Science and Technology", credits: 2, type: "O" },
-                { code: "CML 2208", name: "Introduction to Marketing", credits: 2, type: "C" },
+                { code: "CML 2205", name: "Ethics in Science and Technology", credits: 2, type: "C" },
+                { code: "CML 2208", name: "Introduction to Marketing", credits: 2, type: "O" },
             ],
             Y3S1: [
                 { code: "BPT 3201", name: "Molecular Microbiology", credits: 2, type: "C" },
@@ -164,7 +164,7 @@ const programs: Programs = {
             Y3S2: [
                 { code: "BPT 3108", name: "Seminar", credits: 1, type: "C" },
                 { code: "BPT 3209", name: "Scientific Writing", credits: 2, type: "C" },
-                { code: "BPT 3610", name: "Internship", credits: 6, type: "Non GPA" },
+                { code: "BPT 3610", name: "Internship", credits: 6, type: "Training" },
                 { code: "CML 3102", name: "Industrial Safety", credits: 1, type: "C" },
             ],
             Y4S1: [
@@ -212,9 +212,9 @@ const programs: Programs = {
                 { code: "FDT 2203", name: "Introduction to Food Industry", credits: 2, type: "C" },
                 { code: "FDT 2204", name: "Food Preservation", credits: 2, type: "C" },
                 { code: "CMT 2301", name: "Fundamental of Statistics for Technology", credits: 3, type: "C" },
-                { code: "CMT 2306", name: "Mathematics for Technology II", credits: 3, type: "C" },
+                { code: "CMT 2306", name: "Mathematics for Technology II", credits: 3, type: "O" },
                 { code: "CMT 2202", name: "Communication Skills III", credits: 2, type: "Non GPA" },
-                { code: "CML 2201", name: "Social Sciences and Humanities", credits: 2, type: "C" },
+                { code: "CML 2201", name: "Social Sciences and Humanities", credits: 2, type: "O" },
                 { code: "CML 2206", name: "Indigenous Technology", credits: 2, type: "O" },
             ],
             Y2S2: [
@@ -242,8 +242,8 @@ const programs: Programs = {
                 { code: "BPT 3207", name: "Enzyme Technology", credits: 2, type: "O" },
             ],
             Y3S2: [
-                { code: "FDT 3212", name: "Spices and Oil Processing Technology", credits: 2, type: "C" },
-                { code: "FDT 3614", name: "Industrial Training", credits: 6, type: "Non GPA" },
+                { code: "FDT 3212", name: "Spices and Oil Processing Technology", credits: 2, type: "O" },
+                { code: "FDT 3614", name: "Industrial Training", credits: 6, type: "Training" },
                 { code: "FDT 3215", name: "Food Packaging Technology", credits: 2, type: "C" },
                 { code: "CML 3102", name: "Industrial Safety", credits: 1, type: "C" },
             ],
@@ -301,11 +301,11 @@ const programs: Programs = {
                 { code: "ICT 2202", name: "Operating Systems", credits: 2, type: "O" },
                 { code: "ICT 2303", name: "Data Structures and Algorithms", credits: 3, type: "O" },
                 { code: "ICT 2304", name: "Object Oriented Programming", credits: 3, type: "O" },
-                { code: "EET 2204", name: "Computer Aided Design (CAD)", credits: 2, type: "O" },
-                { code: "CML 2204", name: "Foreign Language", credits: 2, type: "O" },
-                { code: "CML 2205", name: "Ethics in Science and Technology", credits: 2, type: "C" },
+                { code: "EET 2207", name: "Computer Aided Design (CAD, MTT 2204)", credits: 2, type: "O" },
             ],
             Y2S2: [
+                { code: "CML 2204", name: "Foreign Language", credits: 2, type: "O" },
+                { code: "CML 2205", name: "Ethics in Science and Technology", credits: 2, type: "C" },
                 { code: "CML 2208", name: "Introduction to Marketing", credits: 2, type: "O" },
                 { code: "CMT 2203", name: "Computational Mathematics", credits: 2, type: "C" },
                 { code: "EET 2203", name: "Electronic Devices and Circuits", credits: 2, type: "C" },
@@ -320,7 +320,7 @@ const programs: Programs = {
                 { code: "EET 3203", name: "Computer Systems", credits: 2, type: "C" },
                 { code: "EET 3206", name: "Automation Technology I", credits: 2, type: "O" },
                 { code: "EET 3209", name: "Automobile Electrical Systems", credits: 2, type: "O" },
-                { code: "EET 3210", name: "Electrical Installations", credits: 2, type: "C" },
+                { code: "EET 3210", name: "Electrical Installations", credits: 2, type: "O" },
                 { code: "EET 3211", name: "Machine Element Design", credits: 2, type: "O" },
                 { code: "EET 3301", name: "Electrical Power Systems", credits: 3, type: "C" },
                 { code: "EET 3304", name: "Digital Signal Processing", credits: 3, type: "C" },
@@ -330,13 +330,13 @@ const programs: Programs = {
             ],
             Y3S2: [
                 { code: "CML 3102", name: "Industrial Safety", credits: 1, type: "C" },
-                { code: "EET 3607", name: "Industrial Training", credits: 6, type: "Non GPA" },
+                { code: "EET 3607", name: "Industrial Training", credits: 6, type: "Training" },
             ],
             Y4S1: [
                 { code: "CML 4201", name: "Entrepreneurship", credits: 2, type: "O" },
-                { code: "CML 4202", name: "Human Resources Management", credits: 2, type: "C" },
+                { code: "CML 4202", name: "Human Resources Management", credits: 2, type: "O" },
                 { code: "EET 4202", name: "Embedded System Design", credits: 2, type: "O" },
-                { code: "EET 4206", name: "Automation Technology II", credits: 2, type: "C" },
+                { code: "EET 4206", name: "Automation Technology II", credits: 2, type: "O" },
                 { code: "EET 4207", name: "Telecommunication Systems", credits: 2, type: "O" },
                 { code: "EET 4208", name: "Fiber Optics Techniques", credits: 2, type: "O" },
                 { code: "EET 4216", name: "Energy and Environment", credits: 2, type: "O" },
@@ -353,10 +353,10 @@ const programs: Programs = {
                 { code: "EET 4214", name: "Wireless Communication", credits: 2, type: "O" },
                 { code: "EET 4215", name: "Mechatronics", credits: 2, type: "O" },
                 { code: "EET 4217", name: "Electrical Machines and Drives", credits: 2, type: "O" },
-                { code: "EET 4219", name: "Green Energy and Zero Emission Concepts", credits: 2, type: "C" },
-                { code: "EET 4220", name: "Graphical Programming and Data Acquisition", credits: 2, type: "C" },
-                { code: "EET 4311", name: "Internet Technology and Applications", credits: 3, type: "C" },
-                { code: "EET 4312", name: "Power System Analysis", credits: 3, type: "C" },
+                { code: "EET 4219", name: "Green Energy and Zero Emission Concepts", credits: 2, type: "O" },
+                { code: "EET 4220", name: "Graphical Programming and Data Acquisition", credits: 2, type: "O" },
+                { code: "EET 4311", name: "Internet Technology and Applications", credits: 3, type: "O" },
+                { code: "EET 4312", name: "Power System Analysis", credits: 3, type: "O" },
                 { code: "EET 4818", name: "Undergraduate Project (Continued from 4-1)", credits: 4, type: "C" },
             ],
         },
@@ -425,7 +425,7 @@ const programs: Programs = {
             ],
             Y3S2: [
                 { code: "CML 3102", name: "Industrial Safety", credits: 1, type: "C" },
-                { code: "MTT 3609", name: "Industrial Training", credits: 6, type: "C" },
+                { code: "MTT 3609", name: "Industrial Training", credits: 6, type: "Training" },
             ],
             Y4S1: [
                 { code: "MTT 4201", name: "Fluid Mechanics", credits: 2, type: "C" },
